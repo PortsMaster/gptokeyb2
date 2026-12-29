@@ -476,7 +476,12 @@ bool process_with_pkill(const char *process_name, bool use_sudo)
     if (status == -1)
         return false;
 
-    return true;
+    // system() succeeding only means the shell ran — report pkill's own
+    // exit status: 0 = matched and signalled, 1 = no process matched.
+    // Callers treat false as "still running" and keep retrying; without
+    // this a miss (e.g. the target has not exec'd yet) made gptokeyb2
+    // exit anyway, taking the virtual devices with it.
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
 

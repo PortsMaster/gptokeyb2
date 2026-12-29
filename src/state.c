@@ -333,8 +333,19 @@ void state_update()
 
     if (is_pressed(GBTN_START) && is_pressed(current_state.hotkey_gbtn))
     {
-        if (process_kill())
-            current_state.running = false;
+        static Uint32 next_kill_attempt = 0;
+
+        if (SDL_TICKS_PASSED(current_ticks, next_kill_attempt))
+        {
+            /* process_kill can legitimately fail — the target may not have
+             * exec'd yet, or its comm name may never match (>15 char kernel
+             * truncation). Keep running and retry while the combo is held
+             * rather than exiting and tearing down the virtual devices. */
+            if (process_kill())
+                current_state.running = false;
+            else
+                next_kill_attempt = current_ticks + 250;
+        }
     }
 
     current_state.last_pressed = current_state.pressed;
